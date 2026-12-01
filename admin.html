@@ -168,7 +168,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
 /* ভিডিও আপলোডের জন্য Cloudinary (ফাঁকা থাকলে আপলোড বাটন দেখাবে না, শুধু লিংক বসানো যাবে) */
 const CLD={cloud:'',preset:''};
-const DEF={siteName:'আমার শপ',tagline:'সেরা পণ্য, সেরা দামে, দ্রুত ডেলিভারি।',announceText:'🚚 ৳৩,০০০+ কেনাকাটায় ডেলিভারি ফ্রি · ক্যাশ অন ডেলিভারি',announceLink:'#/signup',freeDeliveryMin:2000,deliveryFee:80,deliveryDhaka:80,deliveryOutside:140,pointsPerSpend:2000,pointsEarn:100,pointValue:1,whatsapp:'',phone:'',address:'',logo:'',favicon:'',facebook:'',youtube:'',instagram:'',tiktok:'',payMethods:'cod',showTrust:true,trustItems:'🌿|১০০% খাঁটি|সরাসরি উৎস থেকে সংগ্রহ\n💵|ক্যাশ অন ডেলিভারি|পণ্য হাতে পেয়ে টাকা দিন\n↩️|৭ দিনে ফেরত|সমস্যা হলে সহজ ফেরত\n🚚|দ্রুত ডেলিভারি|সারা দেশে দ্রুত পৌঁছে দিই',flashTitle:'⚡ ফ্ল্যাশ সেল',flashEndsAt:0,categories:[{id:'organic',name:'অর্গানিক',icon:'🌿'},{id:'electronics',name:'ইলেক্ট্রনিক',icon:'🔌'}]};
+const DEF={siteName:'আমার শপ',tagline:'সেরা পণ্য, সেরা দামে, দ্রুত ডেলিভারি।',announceText:'🚚 ৳৩,০০০+ কেনাকাটায় ডেলিভারি ফ্রি · ক্যাশ অন ডেলিভারি',announceLink:'#/signup',freeDeliveryMin:2000,unitName:'ফাইল',deliveryFee:80,deliveryDhaka:80,deliveryOutside:140,pointsPerSpend:2000,pointsEarn:100,pointValue:1,whatsapp:'',phone:'',address:'',logo:'',favicon:'',facebook:'',youtube:'',instagram:'',tiktok:'',payMethods:'cod',showTrust:true,trustItems:'🌿|১০০% খাঁটি|সরাসরি উৎস থেকে সংগ্রহ\n💵|ক্যাশ অন ডেলিভারি|পণ্য হাতে পেয়ে টাকা দিন\n↩️|৭ দিনে ফেরত|সমস্যা হলে সহজ ফেরত\n🚚|দ্রুত ডেলিভারি|সারা দেশে দ্রুত পৌঁছে দিই',flashTitle:'⚡ ফ্ল্যাশ সেল',flashEndsAt:0,categories:[{id:'organic',name:'অর্গানিক',icon:'🌿'},{id:'electronics',name:'ইলেক্ট্রনিক',icon:'🔌'}]};
 const D={settings:{...DEF},products:[],banners:[],orders:[],users:[],chats:[]};
 let tab='dash',unsubs=[],chatUn=null,curChat=null;
 const TABS=[['dash','📊','ড্যাশবোর্ড'],['prod','📦','প্রডাক্ট'],['cat','🗂️','ক্যাটাগরি'],['hero','🖼️','হিরো ব্যানার'],['slider','🌄','হিরো স্লাইডার'],['promo','🏷️','ডিসকাউন্ট ব্যানার'],['strip','📢','স্ট্রিপ ব্যানার'],['ord','🧾','অর্ডার'],['usr','👥','কাস্টমার'],['chat','💬','লাইভ চ্যাট'],['set','⚙️','সেটিংস']];
@@ -276,6 +276,9 @@ const PF=()=>[
  {k:'price',l:'আগের দাম (৳) — কাটা দাম হিসেবে দেখাবে',t:'num'},
  {k:'salePrice',l:'বর্তমান দাম (৳) — ছাড় না দিলে ফাঁকা রাখুন',t:'num'},
  {k:'stock',l:'স্টক সংখ্যা',t:'num',def:100},
+ {k:'p2',l:'🎁 ২ ফাইল নিলে প্রতি ফাইলের দাম (৳) — যেমন ১ ফাইল ৮০০ হলে এখানে ৬৫০ লিখুন। ফাঁকা রাখলে এই ধাপ নেই',t:'num'},
+ {k:'p3',l:'🎁 ৩ ফাইল বা বেশি নিলে প্রতি ফাইলের দাম (৳) — যেমন ৬০০। ফাঁকা রাখলে এই ধাপ নেই',t:'num'},
+ {k:'unit',l:'এই প্রডাক্টের একক (ফাইল/বোতল/প্যাকেট…) — ফাঁকা রাখলে সেটিংসের একক চলবে'},
  {k:'images',l:'ইমেজ লিংক (৩/৪টি)',t:'imgs'},
  {k:'videoUrl',l:'ভিডিও লিংক (YouTube/Shorts অথবা MP4) — প্রডাক্ট পেজের প্রথম স্লটে নিজে চলবে। ফাঁকা রাখলে ভিডিও থাকবে না',t:'vid',w:1},
  {k:'descTitle',l:'ডিসক্রিপশনের শিরোনাম — দাগের উপরে বড় অক্ষরে দেখাবে (যেমন: শাহী হালুয়া খেলে হবেন আপনি রাতের রাজা)। ফাঁকা রাখলে দেখাবে না',w:1},
@@ -301,6 +304,7 @@ function vProd(){
  const edit=p=>editor(p?'✏️ প্রডাক্ট এডিট':'➕ নতুন প্রডাক্ট',PF(),p?{...p,salePrice:fp(p)<(+p.price||0)?fp(p):''}:p,async v=>{
   if(!v.name||!v.price)throw new Error('নাম ও দাম দিন');
   if(+v.salePrice>0&&+v.salePrice>=+v.price)throw new Error('বর্তমান দাম আগের দামের চেয়ে কম হতে হবে');
+  {const base=+v.salePrice>0?+v.salePrice:+v.price;if(+v.p2>0&&+v.p2>base)throw new Error('২ ফাইলের দাম ১ ফাইলের দামের চেয়ে বেশি হতে পারবে না');if(+v.p3>0&&+v.p3>(+v.p2>0?+v.p2:base))throw new Error('৩ ফাইলের দাম ২ ফাইলের দামের চেয়ে বেশি হতে পারবে না')}
   v.salePrice=+v.salePrice>0?+v.salePrice:0;v.discount=0;v.flatDiscount=0;
   if(p){await updateDoc(doc(db,'products',p.id),v);Object.assign(p,v)}
   else{const r=await addDoc(collection(db,'products'),{...v,createdAt:serverTimestamp()});D.products.unshift({id:r.id,...v,createdAt:{seconds:Date.now()/1000}})}
@@ -430,7 +434,7 @@ function vOrd(){
  $('#act').innerHTML=`<select class="btn" id="of"><option value="">সব অর্ডার</option>${Object.entries(L).map(([k,v])=>`<option value="${k}" ${ofl===k?'selected':''}>${v}</option>`).join('')}</select>`;
  $('#of').onchange=e=>{ofl=e.target.value;vOrd()};
  const l=D.orders.filter(o=>!ofl||o.status===ofl);
- $('#content').innerHTML=l.map(o=>`<div class="oc"><div class="h"><div><b>#${o.id.slice(0,6).toUpperCase()}</b> · ${esc(o.name)}${isGuest(o)?' <span class="pill guest">গেস্ট</span>':''} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small style="color:var(--mu)">${esc(o.address)}${o.note?' · নোট: '+esc(o.note):''}</small></div><div style="text-align:right"><span class="pill ${o.status}">${L[o.status]}</span><br><small style="color:var(--mu)">${fdate(o.createdAt)}</small></div></div>${o.items.map(i=>{const p=D.products.find(x=>x.id===i.id);const bad=p&&fp(p)!==i.price;return `<div class="oi"><img src="${esc(i.image||'')}" onerror="this.style.visibility='hidden'"><span style="flex:1">${esc(i.name)} × ${bn(i.qty)}${bad?` <span class="bn">⚠️ বর্তমান দাম ${tk(fp(p))}, অর্ডারে ${tk(i.price)}</span>`:''}</span><b>${tk(i.price*i.qty)}</b></div>`}).join('')}<div style="margin-top:6px;font-size:14px;color:var(--mu)">সাবটোটাল ${tk(o.subtotal)} · ডেলিভারি ${o.delivery?tk(o.delivery):'ফ্রি'}${o.deliveryAreaName?` (${esc(o.deliveryAreaName)})`:''} · <b style="color:var(--tx)">মোট ${tk(o.total)}</b> · ${esc(o.payment||'COD')}</div><div class="sb">${Object.entries(L).map(([k,v])=>`<button class="${o.status===k?'on':''}" data-s="${o.id}|${k}">${v}</button>`).join('')}</div></div>`).join('')||'<div class="card">কোনো অর্ডার নেই</div>';
+ $('#content').innerHTML=l.map(o=>`<div class="oc"><div class="h"><div><b>#${o.id.slice(0,6).toUpperCase()}</b> · ${esc(o.name)}${isGuest(o)?' <span class="pill guest">গেস্ট</span>':''} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small style="color:var(--mu)">${esc(o.address)}${o.note?' · নোট: '+esc(o.note):''}</small></div><div style="text-align:right"><span class="pill ${o.status}">${L[o.status]}</span><br><small style="color:var(--mu)">${fdate(o.createdAt)}</small></div></div>${o.items.map(i=>{const p=D.products.find(x=>x.id===i.id);const bad=p&&fp(p)!==i.price;return `<div class="oi"><img src="${esc(i.image||'')}" onerror="this.style.visibility='hidden'"><span style="flex:1">${esc(i.name)} × ${bn(i.qty)}${i.qtyOff>0?` <span class="bn">🎁 ${bn(i.qty)} ${esc(i.uName||'ফাইল')} — প্রতি ${esc(i.uName||'ফাইল')} ${tk(i.unitPrice)} (ছাড় ${tk(i.qtyOff)})</span>`:''}${bad?` <span class="bn">⚠️ বর্তমান দাম ${tk(fp(p))}, অর্ডারে ${tk(i.price)}</span>`:''}</span><b>${tk(i.lineTotal!=null?i.lineTotal:i.price*i.qty)}</b></div>`}).join('')}<div style="margin-top:6px;font-size:14px;color:var(--mu)">সাবটোটাল ${tk(o.subtotal)} · ডেলিভারি ${o.delivery?tk(o.delivery):'ফ্রি'}${o.deliveryAreaName?` (${esc(o.deliveryAreaName)})`:''} · <b style="color:var(--tx)">মোট ${tk(o.total)}</b> · ${esc(o.payment||'COD')}</div><div class="sb">${Object.entries(L).map(([k,v])=>`<button class="${o.status===k?'on':''}" data-s="${o.id}|${k}">${v}</button>`).join('')}</div></div>`).join('')||'<div class="card">কোনো অর্ডার নেই</div>';
  $$('[data-s]').forEach(b=>b.onclick=()=>{const [id,s]=b.dataset.s.split('|');setStatus(D.orders.find(o=>o.id===id),s)});
 }
 
@@ -472,7 +476,8 @@ function vSet(){
   {k:'trustItems',l:'আস্থার সারির লেখা — প্রতি লাইনে একটি: ইমোজি|শিরোনাম|ছোট লেখা',t:'ta',rows:5,w:1},
   {k:'flashTitle',l:'ফ্ল্যাশ সেলের শিরোনাম'},
   {k:'flashEndsAt',l:'ফ্ল্যাশ সেল শেষ হবে — তারিখ ও সময় দিলে কাউন্টডাউন চালু হয়, ফাঁকা রাখলে সাধারণ "ছাড়ের প্রডাক্ট" দেখায়',t:'dt'},
-  {k:'freeDeliveryMin',l:'ফ্রি ডেলিভারি (৳ এর বেশি কেনাকাটায়) — ০ দিলে ফ্রি ডেলিভারি বন্ধ',t:'num'},{k:'deliveryDhaka',l:'ডেলিভারি চার্জ — ঢাকার ভিতরে (৳)',t:'num'},{k:'deliveryOutside',l:'ডেলিভারি চার্জ — ঢাকার বাইরে (৳)',t:'num'}
+  {k:'freeDeliveryMin',l:'ফ্রি ডেলিভারি (৳ এর বেশি কেনাকাটায়) — ০ দিলে ফ্রি ডেলিভারি বন্ধ',t:'num'},{k:'deliveryDhaka',l:'ডেলিভারি চার্জ — ঢাকার ভিতরে (৳)',t:'num'},{k:'deliveryOutside',l:'ডেলিভারি চার্জ — ঢাকার বাইরে (৳)',t:'num'},
+  {k:'unitName',l:'পরিমাণের একক — ক্রেতাকে "২ ফাইল নিলে…" এভাবে দেখাবে (যেমন ফাইল, বোতল, প্যাকেট, পিস)'}
  ];
  $('#content').innerHTML=`<div class="card"><div class="note">ডেলিভারি চার্জ বদলালে সাইটে সাথে সাথে নতুন চার্জ দেখাবে। অ্যানাউন্সমেন্ট বারে পুরোনো পয়েন্টের লেখা থাকলে সেটা এখান থেকে বদলে দিন।</div><form id="sf"><div class="fg">${fs.map(f=>fld(f,D.settings[f.k])).join('')}</div><button class="btn bp">💾 সেটিংস সেভ করুন</button></form></div>`;
  $('#sf').onsubmit=async e=>{e.preventDefault();const v=rd(e.target,fs);await setDoc(doc(db,'settings','main'),v,{merge:true});Object.assign(D.settings,v);$('#bname').textContent=v.siteName+' Admin';toast('✅ সেভ হয়েছে')};
