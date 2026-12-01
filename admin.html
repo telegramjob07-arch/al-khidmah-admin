@@ -276,8 +276,8 @@ const PF=()=>[
  {k:'price',l:'আগের দাম (৳) — কাটা দাম হিসেবে দেখাবে',t:'num'},
  {k:'salePrice',l:'বর্তমান দাম (৳) — ছাড় না দিলে ফাঁকা রাখুন',t:'num'},
  {k:'stock',l:'স্টক সংখ্যা',t:'num',def:100},
- {k:'p2',l:'🎁 ২ ফাইল নিলে প্রতি ফাইলের দাম (৳) — যেমন ১ ফাইল ৮০০ হলে এখানে ৬৫০ লিখুন। ফাঁকা রাখলে এই ধাপ নেই',t:'num'},
- {k:'p3',l:'🎁 ৩ ফাইল বা বেশি নিলে প্রতি ফাইলের দাম (৳) — যেমন ৬০০। ফাঁকা রাখলে এই ধাপ নেই',t:'num'},
+ {k:'p2',l:'🎁 ২য় ফাইলের দাম (৳) — ১ম ফাইল ৬৫০ হলে এখানে ৫৯০ লিখলে ২ ফাইলের মোট দাম ১,২৪০ হবে। ফাঁকা রাখলে ২য় ফাইলও পুরো দামে',t:'num'},
+ {k:'p3',l:'🎁 ৩য় ফাইলের দাম (৳) — যেমন ৪৯০ লিখলে ৩ ফাইলের মোট দাম ১,৭৩০ হবে (৬৫০+৫৯০+৪৯০)। ৩য় ফাইলের পরের প্রতিটি ফাইলও এই দামে। ফাঁকা রাখলে ২য় ফাইলের দামই চলবে',t:'num'},
  {k:'unit',l:'এই প্রডাক্টের একক (ফাইল/বোতল/প্যাকেট…) — ফাঁকা রাখলে সেটিংসের একক চলবে'},
  {k:'images',l:'ইমেজ লিংক (৩/৪টি)',t:'imgs'},
  {k:'videoUrl',l:'ভিডিও লিংক (YouTube/Shorts অথবা MP4) — প্রডাক্ট পেজের প্রথম স্লটে নিজে চলবে। ফাঁকা রাখলে ভিডিও থাকবে না',t:'vid',w:1},
@@ -304,7 +304,7 @@ function vProd(){
  const edit=p=>editor(p?'✏️ প্রডাক্ট এডিট':'➕ নতুন প্রডাক্ট',PF(),p?{...p,salePrice:fp(p)<(+p.price||0)?fp(p):''}:p,async v=>{
   if(!v.name||!v.price)throw new Error('নাম ও দাম দিন');
   if(+v.salePrice>0&&+v.salePrice>=+v.price)throw new Error('বর্তমান দাম আগের দামের চেয়ে কম হতে হবে');
-  {const base=+v.salePrice>0?+v.salePrice:+v.price;if(+v.p2>0&&+v.p2>base)throw new Error('২ ফাইলের দাম ১ ফাইলের দামের চেয়ে বেশি হতে পারবে না');if(+v.p3>0&&+v.p3>(+v.p2>0?+v.p2:base))throw new Error('৩ ফাইলের দাম ২ ফাইলের দামের চেয়ে বেশি হতে পারবে না')}
+  {const base=+v.salePrice>0?+v.salePrice:+v.price;if(+v.p2>0&&+v.p2>base)throw new Error('২য় ফাইলের দাম ১ম ফাইলের দামের চেয়ে বেশি হতে পারবে না');if(+v.p3>0&&+v.p3>(+v.p2>0?+v.p2:base))throw new Error('৩য় ফাইলের দাম ২য় ফাইলের দামের চেয়ে বেশি হতে পারবে না')}
   v.salePrice=+v.salePrice>0?+v.salePrice:0;v.discount=0;v.flatDiscount=0;
   if(p){await updateDoc(doc(db,'products',p.id),v);Object.assign(p,v)}
   else{const r=await addDoc(collection(db,'products'),{...v,createdAt:serverTimestamp()});D.products.unshift({id:r.id,...v,createdAt:{seconds:Date.now()/1000}})}
