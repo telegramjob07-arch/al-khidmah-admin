@@ -434,8 +434,29 @@ function vOrd(){
  $('#act').innerHTML=`<select class="btn" id="of"><option value="">সব অর্ডার</option>${Object.entries(L).map(([k,v])=>`<option value="${k}" ${ofl===k?'selected':''}>${v}</option>`).join('')}</select>`;
  $('#of').onchange=e=>{ofl=e.target.value;vOrd()};
  const l=D.orders.filter(o=>!ofl||o.status===ofl);
- $('#content').innerHTML=l.map(o=>`<div class="oc"><div class="h"><div><b>#${o.id.slice(0,6).toUpperCase()}</b> · ${esc(o.name)}${isGuest(o)?' <span class="pill guest">গেস্ট</span>':''} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small style="color:var(--mu)">${esc(o.address)}${o.note?' · নোট: '+esc(o.note):''}</small></div><div style="text-align:right"><span class="pill ${o.status}">${L[o.status]}</span><br><small style="color:var(--mu)">${fdate(o.createdAt)}</small></div></div>${o.items.map(i=>{const p=D.products.find(x=>x.id===i.id);const bad=p&&fp(p)!==i.price;return `<div class="oi"><img src="${esc(i.image||'')}" onerror="this.style.visibility='hidden'"><span style="flex:1">${esc(i.name)} × ${bn(i.qty)}${i.qtyOff>0?` <span class="bn">🎁 ${bn(i.qty)} ${esc(i.uName||'ফাইল')} — প্রতি ${esc(i.uName||'ফাইল')} ${tk(i.unitPrice)} (ছাড় ${tk(i.qtyOff)})</span>`:''}${bad?` <span class="bn">⚠️ বর্তমান দাম ${tk(fp(p))}, অর্ডারে ${tk(i.price)}</span>`:''}</span><b>${tk(i.lineTotal!=null?i.lineTotal:i.price*i.qty)}</b></div>`}).join('')}<div style="margin-top:6px;font-size:14px;color:var(--mu)">সাবটোটাল ${tk(o.subtotal)} · ডেলিভারি ${o.delivery?tk(o.delivery):'ফ্রি'}${o.deliveryAreaName?` (${esc(o.deliveryAreaName)})`:''} · <b style="color:var(--tx)">মোট ${tk(o.total)}</b> · ${esc(o.payment||'COD')}</div><div class="sb">${Object.entries(L).map(([k,v])=>`<button class="${o.status===k?'on':''}" data-s="${o.id}|${k}">${v}</button>`).join('')}</div></div>`).join('')||'<div class="card">কোনো অর্ডার নেই</div>';
+ $('#content').innerHTML=l.map(o=>`<div class="oc"><div class="h"><div><b>#${o.id.slice(0,6).toUpperCase()}</b> · ${esc(o.name)}${isGuest(o)?' <span class="pill guest">গেস্ট</span>':''} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small style="color:var(--mu)">${esc(o.address)}${o.note?' · নোট: '+esc(o.note):''}</small></div><div style="text-align:right"><span class="pill ${o.status}">${L[o.status]}</span><br><small style="color:var(--mu)">${fdate(o.createdAt)}</small></div></div>${o.items.map(i=>{const p=D.products.find(x=>x.id===i.id);const bad=p&&fp(p)!==i.price;return `<div class="oi"><img src="${esc(i.image||'')}" onerror="this.style.visibility='hidden'"><span style="flex:1">${esc(i.name)} × ${bn(i.qty)}${i.qtyOff>0?` <span class="bn">🎁 ${bn(i.qty)} ${esc(i.uName||'ফাইল')} — প্রতি ${esc(i.uName||'ফাইল')} ${tk(i.unitPrice)} (ছাড় ${tk(i.qtyOff)})</span>`:''}${bad?` <span class="bn">⚠️ বর্তমান দাম ${tk(fp(p))}, অর্ডারে ${tk(i.price)}</span>`:''}</span><b>${tk(i.lineTotal!=null?i.lineTotal:i.price*i.qty)}</b></div>`}).join('')}<div style="margin-top:6px;font-size:14px;color:var(--mu)">সাবটোটাল ${tk(o.subtotal)} · ডেলিভারি ${o.delivery?tk(o.delivery):'ফ্রি'}${o.deliveryAreaName?` (${esc(o.deliveryAreaName)})`:''} · <b style="color:var(--tx)">মোট ${tk(o.total)}</b> · ${esc(o.payment||'COD')}</div><div class="sb">${Object.entries(L).map(([k,v])=>`<button class="${o.status===k?'on':''}" data-s="${o.id}|${k}">${v}</button>`).join('')}<button type="button" data-cp="${o.id}" style="background:#dcfce7;color:#166534;margin-left:auto">📋 কপি</button></div></div>`).join('')||'<div class="card">কোনো অর্ডার নেই</div>';
  $$('[data-s]').forEach(b=>b.onclick=()=>{const [id,s]=b.dataset.s.split('|');setStatus(D.orders.find(o=>o.id===id),s)});
+ $$('[data-cp]').forEach(b=>b.onclick=()=>copyOrder(D.orders.find(o=>o.id===b.dataset.cp)));
+}
+/* ---------- one-click copy of full order details ---------- */
+function orderText(o){
+ const d=ms(o.createdAt)?new Date(ms(o.createdAt)):new Date();
+ const dt=bn(String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getFullYear()).slice(-2));
+ const its=o.items||[],qtyAll=its.reduce((a,i)=>a+(+i.qty||0),0);
+ const m=n=>bn(Math.round(+n||0))+'/=';
+ const lines=its.map((i,k)=>`${bn(k+1)}/${i.name}\n${bn(i.qty)} টি -${m(i.lineTotal!=null?i.lineTotal:i.price*i.qty)}`).join('\n');
+ return `${dt}।\n\nপণ্যের সংখ্যা ${bn(qtyAll)}টি\n${lines}\n  _____মোট হিসাব_____\nপণ্যের মূল্য = ${m(o.subtotal)}\nকুরিয়ার খরচ = ${o.delivery?m(o.delivery):'ফ্রি'}\nমোট টাকা = ${m(o.total)}\n\n\nগ্রাহকের ঠিকানা_____\nনাম:- ${o.name||''}।\nঠিকানা:- ${o.address||''}।\nমোবা:- ${bn(o.phone||'')}।${o.note?'\nনোট:- '+o.note+'।':''}`;
+}
+async function copyOrder(o){
+ if(!o)return;
+ const t=orderText(o);
+ try{await navigator.clipboard.writeText(t)}
+ catch(e){
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(a);a.focus();a.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();
+  if(!ok)return toast('❌ কপি হয়নি');
+ }
+ toast('✅ অর্ডারের তথ্য কপি হয়েছে');
 }
 
 /* ---------- customers ---------- */
