@@ -97,6 +97,9 @@ a.strip:hover{transform:translateY(-2px)}
 #pv{margin-bottom:14px;padding:12px;border-radius:16px;background:#f7f5ff;border:1px dashed #cfc6f5}#pv .strip{margin:0}
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,40px);background:#1e1b3a;color:#fff;padding:12px 22px;border-radius:14px;opacity:0;transition:.3s;z-index:99;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#nob{position:fixed;top:14px;left:50%;transform:translate(-50%,-140%);background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;padding:14px 22px;border-radius:16px;font-weight:700;z-index:120;box-shadow:0 18px 40px rgba(0,0,0,.35);transition:.4s cubic-bezier(.2,.9,.3,1.2);cursor:pointer;max-width:92vw;text-align:center;line-height:1.5}
+#nob.on{transform:translate(-50%,0)}
+#nob small{display:block;font-weight:500;opacity:.92}
 .note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:14px}
 .cat-row{display:grid;grid-template-columns:70px 1fr 1fr auto;gap:8px;margin-bottom:8px}
 .cat-row input{padding:9px;border:1px solid var(--line);border-radius:10px}
@@ -180,6 +183,35 @@ const fdate=t=>ms(t)?new Date(ms(t)).toLocaleString('bn-BD',{dateStyle:'medium',
 const catName=id=>(D.settings.categories||[]).find(c=>c.id===id)?.name||id||'—';
 const isGuest=o=>o.guest===true||!o.uid||o.uid==='guest';
 
+/* ---------- new order notification (banner + sound + vibration + tab title) ---------- */
+let ordReady=false,actx=null,unseen=0,nobT=null;const baseTitle=document.title;
+function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}
+ try{if('Notification' in window&&Notification.permission==='default'&&!unlockAudio.asked){unlockAudio.asked=true;Notification.requestPermission()}}catch(e){}}
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+function chime(){
+ if(!actx)return;
+ try{
+  const t0=actx.currentTime;
+  [0,.55,1.1].forEach(off=>[880,1175].forEach((f,i)=>{
+   const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+   const t=t0+off+i*.16;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+   o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.5);
+  }));
+ }catch(e){}
+}
+function clearUnseen(){unseen=0;document.title=baseTitle}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearUnseen()});
+window.addEventListener('focus',clearUnseen);
+function newOrderAlert(o){
+ if(o.status&&o.status!=='pending')return;
+ unseen++;document.title='('+bn(unseen)+') 🛒 নতুন অর্ডার — '+baseTitle;
+ chime();
+ try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}
+ let b=$('#nob');if(!b){b=document.createElement('div');b.id='nob';document.body.appendChild(b);b.onclick=()=>{b.classList.remove('on');tab='ord';curChat=null;if(chatUn){chatUn();chatUn=null}paintMenu();render();clearUnseen()}}
+ b.innerHTML='🛒 নতুন অর্ডার এসেছে!<small>'+esc(o.name||'কাস্টমার')+' — '+tk(o.total)+' · দেখতে চাপুন</small>';
+ b.classList.add('on');clearTimeout(nobT);nobT=setTimeout(()=>b.classList.remove('on'),12000);
+ try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('🛒 নতুন অর্ডার',{body:(o.name||'কাস্টমার')+' — '+tk(o.total)})}catch(e){}
+}
 /* ---------- auth ---------- */
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';try{await signInWithEmailAndPassword(auth,$('#le').value,$('#lp').value)}catch(x){$('#lerr').textContent='ইমেইল বা পাসওয়ার্ড ভুল'}};
 $('#lo').onclick=()=>signOut(auth);
@@ -190,7 +222,11 @@ onAuthStateChanged(auth,async u=>{
  if(!ok){$('#lerr').innerHTML='আপনি অ্যাডমিন নন।<br>Firestore এ <b>admins</b> কালেকশনে এই ডকুমেন্ট আইডি যোগ করুন:<br><code style="user-select:all">'+u.uid+'</code>';$('#login').classList.remove('hide');$('#shell').classList.add('hide');await signOut(auth);return}
  $('#login').classList.add('hide');$('#shell').classList.remove('hide');$('#mav').textContent=(u.email||'A')[0].toUpperCase();
  await loadAll();
- unsubs.push(onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),s=>{D.orders=s.docs.map(d=>({id:d.id,...d.data()}));paintMenu();if(['dash','ord'].includes(tab))render()}));
+ ordReady=false;
+ unsubs.push(onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),s=>{D.orders=s.docs.map(d=>({id:d.id,...d.data()}));
+  if(ordReady){try{s.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).forEach(c=>newOrderAlert({id:c.doc.id,...c.doc.data()}))}catch(e){console.error(e)}}
+  ordReady=true;
+  paintMenu();if(['dash','ord'].includes(tab))render()}));
  unsubs.push(onSnapshot(query(collection(db,'chats'),orderBy('updatedAt','desc')),s=>{D.chats=s.docs.map(d=>({id:d.id,...d.data()}));paintMenu();if(tab==='chat'&&!curChat)render();else if(tab==='chat')paintChatList()}));
  paintMenu();render();
 });
