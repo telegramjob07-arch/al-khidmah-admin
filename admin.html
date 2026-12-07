@@ -170,7 +170,7 @@ const tk=n=>'৳'+bn(Math.round(+n||0).toLocaleString('en-US'));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
 /* ভিডিও আপলোডের জন্য Cloudinary (ফাঁকা থাকলে আপলোড বাটন দেখাবে না, শুধু লিংক বসানো যাবে) */
-const CLD={cloud:'',preset:''};
+const CLD={cloud:'',preset:''};try{const q=JSON.parse(localStorage.getItem('cld')||'{}');if(q.cloud&&q.preset){CLD.cloud=q.cloud;CLD.preset=q.preset}}catch(e){}
 /* ছবি আপলোড: গ্যালারির ছবি ছোট করে (সর্বোচ্চ ১২০০px) Cloudinary-তে তুলে লিংক ফেরত দেয় */
 async function upImg(file){
  let blob=file;
@@ -282,7 +282,7 @@ function fld(f,v){
  const val=v===undefined?(f.def===undefined?'':f.def):v,n=`name="${f.k}"`,w=f.w?' w':'';
  if(f.t==='ta')return `<label class="f${w}"><span>${f.l}</span><textarea ${n} rows="${f.rows||3}" placeholder="${esc(f.ph||'')}">${esc(f.t2?val.join('\n'):val)}</textarea></label>`;
  if(f.t==='vid')return `<label class="f w"><span>${f.l}</span><input type="url" name="${f.k}" value="${esc(val)}" placeholder="https://www.youtube.com/shorts/... অথবা https://....mp4"></label>${CLD.cloud&&CLD.preset?'<div class="f w"><button type="button" class="btn" id="vup">📤 ভিডিও আপলোড করুন (সর্বোচ্চ ১০০ এমবি)</button> <input type="file" id="vf" accept="video/*" hidden> <small id="vst" style="color:var(--mu)"></small></div>':''}`;
- if(f.t==='imgs')return `<label class="f w"><span>${f.l}</span><textarea ${n} rows="4" placeholder="প্রতি লাইনে একটি ইমেজ লিংক (সর্বোচ্চ ৪টি)">${esc((val||[]).join('\n'))}</textarea></label>${CLD.cloud&&CLD.preset?'<div class="f w"><button type="button" class="btn" id="iup">📷 ছবি আপলোড করুন (গ্যালারি থেকে, সর্বোচ্চ ৪টি)</button> <input type="file" id="if" accept="image/*" multiple hidden> <small id="ist" style="color:var(--mu)"></small></div>':'<div class="f w"><small style="color:var(--mu)">গ্যালারি থেকে আপলোড চালু করতে ফাইলের উপরের দিকে CLD-তে Cloudinary-র cloud নাম ও preset বসান।</small></div>'}`;
+ if(f.t==='imgs')return `<label class="f w"><span>${f.l}</span><textarea ${n} rows="4" placeholder="প্রতি লাইনে একটি ইমেজ লিংক (সর্বোচ্চ ৪টি)">${esc((val||[]).join('\n'))}</textarea></label><div class="f w" id="iwrap"></div>`;
  if(f.t==='sel')return `<label class="f${w}"><span>${f.l}</span><select ${n}>${f.o.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(val)?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
  if(f.t==='chk')return `<label class="f${w}"><span>${f.l}</span><input type="checkbox" ${n} ${val!==false&&val!==''&&val?'checked':''}></label>`;
  if(f.t==='dt'){const d=val?new Date(+val-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';return `<label class="f${w}"><span>${f.l}</span><input type="datetime-local" ${n} value="${d}"></label>`}
@@ -308,17 +308,24 @@ function editor(title,fs,item,onSave,pv){
    x.onload=()=>{try{const r=JSON.parse(x.responseText);if(r.secure_url){inp.value=r.secure_url;st.textContent='✅ আপলোড হয়েছে — এবার সেভ করুন'}else st.textContent='❌ '+((r.error&&r.error.message)||'আপলোড হয়নি')}catch(e){st.textContent='❌ আপলোড হয়নি'}};
    x.onerror=()=>{st.textContent='❌ নেটওয়ার্ক সমস্যা'};
    st.textContent='আপলোড শুরু হচ্ছে…';x.send(fd)}}
- const ib=$('#iup');
- if(ib){const fi=$('#if'),st=$('#ist'),ta=$('[name=images]');
-  ib.onclick=()=>fi.click();
-  fi.onchange=async()=>{
-   const cur=ta.value.split('\n').map(s=>s.trim()).filter(Boolean);let files=[...fi.files];fi.value='';
-   if(!files.length)return;
-   if(cur.length>=4){st.textContent='❌ ৪টি ছবি আছে — আগে একটা লিংক মুছুন';return}
-   const cut=files.length>4-cur.length;files=files.slice(0,4-cur.length);ib.disabled=true;let ok=0;
-   for(let i=0;i<files.length;i++){st.textContent='আপলোড হচ্ছে… '+bn(i+1)+'/'+bn(files.length);
-    try{cur.push(await upImg(files[i]));ta.value=cur.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));ok++}catch(e){st.textContent='❌ '+e.message;break}}
-   ib.disabled=false;if(ok===files.length)st.textContent='✅ '+bn(ok)+'টি ছবি যোগ হয়েছে'+(cut?' (৪টির বেশি নেওয়া হয়নি)':'')+' — এবার সেভ করুন'}}
+ const iw=$('#iwrap');
+ if(iw){const ta=$('[name=images]');
+  const draw=()=>{
+   if(!(CLD.cloud&&CLD.preset)){iw.innerHTML='<div style="padding:12px;border:1px dashed var(--mu);border-radius:12px"><b>📷 গ্যালারি থেকে ছবি আপলোড — একবার সেটআপ</b><div style="margin:6px 0;color:var(--mu);font-size:13px">Cloudinary-র Cloud name আর Preset নাম এখানে একবার বসান।</div><input id="cc" placeholder="Cloud name" style="width:100%;margin-bottom:8px"><input id="cp" placeholder="Preset নাম" style="width:100%;margin-bottom:8px"><button type="button" class="btn" id="cs">সেভ করুন</button></div>';
+    $('#cs').onclick=()=>{const c=$('#cc').value.trim(),pr=$('#cp').value.trim();if(!c||!pr)return toast('❌ দুটো ঘরই পূরণ করুন');CLD.cloud=c;CLD.preset=pr;try{localStorage.setItem('cld',JSON.stringify({cloud:c,preset:pr}))}catch(e){}draw();toast('✅ সেভ হয়েছে')};return}
+   iw.innerHTML='<button type="button" class="btn" id="iup">📷 ছবি আপলোড করুন (গ্যালারি থেকে, সর্বোচ্চ ৪টি)</button> <input type="file" id="if" accept="image/*" multiple hidden> <small id="ist" style="color:var(--mu)"></small> <a href="#" id="icr" style="font-size:12px;color:var(--mu)">সেটআপ বদলান</a>';
+   const ib=$('#iup'),fi=$('#if'),st=$('#ist');
+   $('#icr').onclick=e=>{e.preventDefault();CLD.cloud='';CLD.preset='';try{localStorage.removeItem('cld')}catch(x){}draw()};
+   ib.onclick=()=>fi.click();
+   fi.onchange=async()=>{
+    const cur=ta.value.split('\n').map(s=>s.trim()).filter(Boolean);let files=[...fi.files];fi.value='';
+    if(!files.length)return;
+    if(cur.length>=4){st.textContent='❌ ৪টি ছবি আছে — আগে একটা লিংক মুছুন';return}
+    const cut=files.length>4-cur.length;files=files.slice(0,4-cur.length);ib.disabled=true;let ok=0;
+    for(let i=0;i<files.length;i++){st.textContent='আপলোড হচ্ছে… '+bn(i+1)+'/'+bn(files.length);
+     try{cur.push(await upImg(files[i]));ta.value=cur.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));ok++}catch(e){st.textContent='❌ '+e.message;break}}
+    ib.disabled=false;if(ok===files.length)st.textContent='✅ '+bn(ok)+'টি ছবি যোগ হয়েছে'+(cut?' (৪টির বেশি নেওয়া হয়নি)':'')+' — এবার সেভ করুন'}};
+  draw()}
  if(pv){const u=()=>{$('#pv').innerHTML=pv(rd($('#ef'),fs))};$('#ef').addEventListener('input',u);$('#ef').addEventListener('change',u);u()}
  $('#ef').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.bp');b.disabled=true;try{await onSave(rd(e.target,fs));closeModal();toast('✅ সেভ হয়েছে')}catch(x){console.error(x);toast('❌ সেভ হয়নি: '+(x.code||x.message));b.disabled=false}};
 }
